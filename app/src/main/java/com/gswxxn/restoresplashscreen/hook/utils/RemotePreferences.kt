@@ -24,6 +24,20 @@ object RemotePreferences {
         remotePrefs = module.getRemotePreferences(Preferences.NAME)
     }
 
+    /**
+     * 注销远程 SharedPreferences 监听并清空路由表
+     *
+     * 热重载冻结旧代码前调用，防止宿主/框架继续强引用旧代监听器导致 ClassLoader 泄漏或旧观察者误触发。
+     */
+    fun release() {
+        observerRoutingTable.clear()
+        if (isInitialized && isGlobalListenerRegistered.compareAndSet(true, false)) {
+            runCatching {
+                remotePrefs.unregisterOnSharedPreferenceChangeListener(globalListener)
+            }
+        }
+    }
+
     private val isInitialized: Boolean
         get() = this::remotePrefs.isInitialized
 

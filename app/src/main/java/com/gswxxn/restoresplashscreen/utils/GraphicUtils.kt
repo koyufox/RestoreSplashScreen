@@ -113,6 +113,7 @@ object GraphicUtils {
         drawable.setBounds(0, 0, scaledSize, scaledSize)
         drawable.draw(canvas)
         canvas.restoreToCount(checkpoint)
+        canvas.setBitmap(null)
 
         return shadowBitmap.toDrawable(context.resources)
     }
@@ -129,6 +130,7 @@ object GraphicUtils {
         drawable ?: return null
 
         // 将 Drawable 转换为 Bitmap
+        val isTempBitmap = drawable !is BitmapDrawable
         val originalBitmap = if (drawable is BitmapDrawable) {
             drawable.bitmap
         } else {
@@ -137,6 +139,7 @@ object GraphicUtils {
                 val canvas = Canvas(this)
                 drawable.setBounds(0, 0, canvas.width, canvas.height)
                 drawable.draw(canvas)
+                canvas.setBitmap(null)
             }
         }
 
@@ -155,6 +158,10 @@ object GraphicUtils {
 
         // 将原始 Bitmap 绘制到新的 Canvas 上
         canvas.drawBitmap(originalBitmap, x.toFloat(), y.toFloat(), null)
+        canvas.setBitmap(null)
+        if (isTempBitmap) {
+            originalBitmap.recycle()
+        }
 
         // 将新的正方形 Bitmap 转换回 Drawable 并返回
         return squareBitmap.toDrawable(resources)

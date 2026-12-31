@@ -55,13 +55,19 @@ class HookEntry : XposedModule() {
             when {
                 isSystemServer -> AndroidHooker.classLoader?.let { arrayOf<Any?>(it) }
                 processName == Scope.SYSTEM_UI -> {
-                    GenerateHookHandler.cancelPendingDelays()
                     arrayOf(SystemUIHooker.classLoader, SystemUIHooker.appContext)
                 }
 
                 else -> null
             }
         }.getOrNull() ?: return false
+
+        if (processName == Scope.SYSTEM_UI) {
+            GenerateHookHandler.cancelPendingDelays()
+            GenerateHookHandler.resetCache()
+        }
+        RemotePreferences.release()
+
         param.setSavedInstanceState(state)
         return true
     }

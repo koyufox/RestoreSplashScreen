@@ -31,16 +31,19 @@ class IconPackManager(private val mContext: Context, private val packageName: St
     private fun load() {
         // load appfilter.xml from the icon pack package
         val pm = mContext.packageManager
+        var xmlResParser: android.content.res.XmlResourceParser? = null
+        var appFilterStream: java.io.InputStream? = null
         try {
             var xpp: XmlPullParser? = null
             iconPackRes = pm.getResourcesForApplication(packageName!!)
             val appFilterID = iconPackRes!!.getIdentifier("appfilter", "xml", packageName)
             if (appFilterID > 0) {
-                xpp = iconPackRes!!.getXml(appFilterID)
+                xmlResParser = iconPackRes!!.getXml(appFilterID)
+                xpp = xmlResParser
             } else {
                 // no resource found, try to open it from assests folder
                 try {
-                    val appFilterStream = iconPackRes!!.assets.open("appfilter.xml")
+                    appFilterStream = iconPackRes!!.assets.open("appfilter.xml")
                     val factory = XmlPullParserFactory.newInstance()
                     factory.isNamespaceAware = true
                     xpp = factory.newPullParser()
@@ -79,6 +82,9 @@ class IconPackManager(private val mContext: Context, private val packageName: St
             //XMLog.d { "Cannot parse icon pack appfilter.xml" }
         } catch (e: IOException) {
             e.printStackTrace()
+        } finally {
+            runCatching { xmlResParser?.close() }
+            runCatching { appFilterStream?.close() }
         }
     }
 

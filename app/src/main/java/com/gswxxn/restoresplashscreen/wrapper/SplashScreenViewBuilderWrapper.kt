@@ -9,10 +9,10 @@ import com.gswxxn.restoresplashscreen.hook.utils.ReflectCache
 class SplashScreenViewBuilderWrapper private constructor(private val builder: Any) {
 
     companion object {
-        private val instances: MutableMap<Any, SplashScreenViewBuilderWrapper> = mutableMapOf()
-
         /**
-         * 获取给定 SplashScreenView.Builder 对应的包装实例 (按 builder 缓存)
+         * 为给定 SplashScreenView.Builder 创建包装实例
+         *
+         * 不缓存包装实例，避免静态持有 Builder 及其关联的 SplashScreenView / Drawable 导致内存泄漏。
          *
          * @throws IllegalArgumentException 传入的 builder 不是 SplashScreenView.Builder 实例时
          */
@@ -21,9 +21,7 @@ class SplashScreenViewBuilderWrapper private constructor(private val builder: An
                 throw IllegalArgumentException("Builder must be of type SplashScreenViewBuilder")
             }
 
-            return instances.getOrPut(builder) {
-                SplashScreenViewBuilderWrapper(builder)
-            }
+            return SplashScreenViewBuilderWrapper(builder)
         }
     }
 

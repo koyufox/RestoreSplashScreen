@@ -62,7 +62,7 @@ object BgHookHandler : BaseHookHandler() {
         val skipAppWithBgColor = bgColorType != 0 &&
                 individualColor == null &&
                 prefs.get(Preferences.Background.SKIP_APP_WITH_BG_COLOR) &&
-                (ReflectCache.getField<Int>(mTmpAttrsInstance!!, "mWindowBgColor") ?: 0) != 0
+                (mTmpAttrsInstance?.let { ReflectCache.getField<Int>(it, "mWindowBgColor") } ?: 0) != 0
 
         if (skipAppWithBgColor) {
             printLog { "SplashScreenViewBuilder(): skip set bg color cuz app has been set bg color" }
@@ -78,7 +78,7 @@ object BgHookHandler : BaseHookHandler() {
                 ChangeBGColorTypes.FromIcon.ordinal -> {
                     printLog { "SplashScreenViewBuilder(): get adaptive background color" }
                     IconHookHandler.currentIconDominantColor
-                        ?: ReflectCache.getField<Drawable>(mTmpAttrsInstance!!, "mSplashScreenIcon")
+                        ?: mTmpAttrsInstance?.let { ReflectCache.getField<Drawable>(it, "mSplashScreenIcon") }
                             ?.let { drawable ->
                                 val bitmap = GraphicUtils.drawable2Bitmap(drawable, 100)
                                 GraphicUtils.getBgColor(

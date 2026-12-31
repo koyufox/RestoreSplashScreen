@@ -37,19 +37,29 @@ object GenerateHookHandler : BaseHookHandler() {
     private val delayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /**
-     * 重置当前应用信息的缓存
+     * 清理单次启动页构建期产生的临时引用（Drawable / mTmpAttrs / ActivityInfo 等）
+     *
+     * 在 `makeSplashScreenContentView` 结束后立即释放，避免在 `removeStartingWindow` 未触发或延迟期间滞留大对象。
      */
-    private fun resetCache() {
-        currentPackageName = ""
-        currentComponentName = ""
-        currentActivity = ""
+    private fun resetBuildCache() {
         currentApplicationInfo = null
         currentActivityInfo = null
-        isHooking = false
-        exceptCurrentApp = false
 
         IconHookHandler.resetCache()
         BgHookHandler.resetCache()
+    }
+
+    /**
+     * 重置当前应用信息的缓存
+     */
+    internal fun resetCache() {
+        currentPackageName = ""
+        currentComponentName = ""
+        currentActivity = ""
+        isHooking = false
+        exceptCurrentApp = false
+
+        resetBuildCache()
     }
 
     /** 开始 Hook */
@@ -57,6 +67,8 @@ object GenerateHookHandler : BaseHookHandler() {
 
         // Hook 起始位置, 获取应用信息
         SystemUIHooker.Members.makeSplashScreenContentView.addBeforeHook({ true }) {
+            resetBuildCache()
+
             var activityInfo: ActivityInfo?
 
             if (args[1]!! is ActivityInfo)
@@ -94,6 +106,11 @@ object GenerateHookHandler : BaseHookHandler() {
                     printLog { "makeSplashScreenContentView(): forceEnableSplashScreen, set mSuggestType to STARTING_WINDOW_TYPE_SPLASH_SCREEN(1)" }
                 }
             }
+        }
+
+        // 启动页构建结束后立即释放构建期临时引用，仅保留 removeStartingWindow 所需的轻量标识
+        SystemUIHooker.Members.makeSplashScreenContentView.addAfterHook({ true }) {
+            resetBuildCache()
         }
 
         // 遮罩最小持续时间, 也是 Hook 结束位置, 清除缓存的应用信息
